@@ -169,12 +169,12 @@ function destaquesPerfil() {
       `São <b>${nf(C.atrasadas)} notas</b>${C.empresas_atraso ? ` de <b>${nf(C.empresas_atraso)} fornecedores</b>` : ""} que passaram do vencimento sem pagamento na fila oficial da prefeitura.${C.maior_atraso_dias ? ` A mais antiga venceu há <b>${nf(C.maior_atraso_dias)} dias</b>.` : ""}`, "#compras/atrasos", fC(["mo_fila"]));
     if (C.atraso_180) add("prefeitura", "compras", reais(C.atraso_180), "Atrasados há mais de 6 meses", "Parte das contas vencidas que espera pagamento há mais de 180 dias.", "#compras/atrasos", fC(["mo_fila"]));
     if (pesIni && pesIni.pct > 51.3) add("prefeitura", "dinheiro", pct(pesIni.pct), pesIni.pct > 54 ? "Gasto com pessoal acima do limite da lei" : "Gasto com pessoal acima do limite prudencial",
-      `No ${esc(pesIni.periodo.toLowerCase())}, salários e encargos consumiram ${pct(pesIni.pct)} da receita. A Lei de Responsabilidade Fiscal permite até 54%.${pesFim && pesFim !== pesIni ? ` Em ${esc(pesFim.periodo.toLowerCase())}: ${pct(pesFim.pct)}.` : ""}`, "#dinheiro", fonte("municipio"));
+      `No ${esc(pesIni.periodo.toLowerCase())}, salários e encargos consumiram ${pct(pesIni.pct)} da receita. A Lei de Responsabilidade Fiscal permite até 54%.${pesFim && pesFim !== pesIni ? ` Em ${esc(pesFim.periodo.toLowerCase())}: ${pct(pesFim.pct)}.` : ""}`, "#dinheiro/pessoal", fonte("municipio"));
     if (C.sem_disputa_pct) add("prefeitura", "compras", pct(C.sem_disputa_pct, 0), "Das contratações foram sem disputa", C.licitacoes ? `Desde ${C.desde || 2025}, ${nf(C.licitacoes - C.com_disputa)} de ${nf(C.licitacoes)} contratações foram por dispensa ou inexigibilidade, sem concorrência entre empresas.` : `Desde ${C.desde || 2025}, por dispensa ou inexigibilidade, sem concorrência entre empresas.`, "#compras/licitacoes", fC(["pncp"]));
-    if (P.sem_conclusao) add("prefeitura", "parado", reais(P.sem_conclusao), "Liberados para convênios vencidos sem conclusão", `Dinheiro federal que já chegou para <b>${nf(P.n_sem_conclusao)} convênios</b> cujo prazo acabou sem conclusão registrada.`, "#parado", fP(["cgu_convenios"]));
-    if (P.caixa_vinculado) add("prefeitura", "parado", reais(P.caixa_vinculado), `Parados no caixa carimbado no fim de ${esc(P.caixa_ano)}`, "Dinheiro com destino definido em lei (saúde, educação, convênios) que estava em caixa sem uso.", "#parado", fP(["siconfi"]));
-    if (P.perdido) add("prefeitura", "parado", reais(P.perdido + (P.emendas_canceladas || 0)), "De verba federal perdida", `<b>${nf(P.n_perdido || 0)} convênios</b> anulados, rescindidos ou excluídos e emendas canceladas: dinheiro que não vem mais.`, "#parado", fP(["cgu_convenios", "cgu_emendas"]));
-    if (P.obras_alerta) add("prefeitura", "parado", nf(P.obras_alerta), "Obras com alerta", "Contratos de obra encerrados com menos da metade paga, ou assinados há mais de 6 meses sem nenhum pagamento.", "#parado", fP(["pncp", "mo_pagamentos"]));
+    if (P.sem_conclusao) add("prefeitura", "parado", reais(P.sem_conclusao), "Liberados para convênios vencidos sem conclusão", `Dinheiro federal que já chegou para <b>${nf(P.n_sem_conclusao)} convênios</b> cujo prazo acabou sem conclusão registrada.`, "#parado/convenios-vencidos", fP(["cgu_convenios"]));
+    if (P.caixa_vinculado) add("prefeitura", "parado", reais(P.caixa_vinculado), `Parados no caixa carimbado no fim de ${esc(P.caixa_ano)}`, "Dinheiro com destino definido em lei (saúde, educação, convênios) que estava em caixa sem uso.", "#parado/caixa", fP(["siconfi"]));
+    if (P.perdido) add("prefeitura", "parado", reais(P.perdido + (P.emendas_canceladas || 0)), "De verba federal perdida", `<b>${nf(P.n_perdido || 0)} convênios</b> anulados, rescindidos ou excluídos e emendas canceladas: dinheiro que não vem mais.`, "#parado/convenios-perdidos", fP(["cgu_convenios", "cgu_emendas"]));
+    if (P.obras_alerta) add("prefeitura", "parado", nf(P.obras_alerta), "Obras com alerta", "Contratos de obra encerrados com menos da metade paga, ou assinados há mais de 6 meses sem nenhum pagamento.", "#parado/obras-alerta", fP(["pncp", "mo_pagamentos"]));
     const faltoso = [...tit].filter((v) => !v.afastamento).sort((a, b) => b.faltas - a.faltas)[0];
     const faltas = tit.reduce((s, v) => s + v.faltas, 0), just = tit.reduce((s, v) => s + (v.justificadas || 0), 0);
     const afast = tit.filter((v) => v.afastamento), fAfast = afast.reduce((s, v) => s + v.faltas, 0);
@@ -185,14 +185,14 @@ function destaquesPerfil() {
     const nunca = ps.filter((x) => x.verba_lagarto && !x.verba_lagarto.ultimo_mes);
     if (nunca.length) add("parlamentares", "parlamentares", nf(nunca.length), `${nunca.length > 1 ? "Parlamentares" : "Parlamentar"} de Sergipe que nunca mandaram verba para Lagarto`, nunca.map((x) => esc(x.nome)).join(", ") + `, desde ${esc(nunca[0].verba_lagarto.dados_desde)}.`, "#parlamentares", fonte("parlamentares", ["cgu_emendas"]));
   } else if (PERFIL === "crescendo") {
-    if (P.obras_vigor) add("prefeitura", "parado", nf(P.obras_vigor), "Obras contratadas em andamento", `Somam <b>${reais(P.obras_vigor_valor)}</b> em contratos de obras e engenharia em vigor${P.obras_pago ? `; ${reais(P.obras_pago)} já foram pagos às obras contratadas` : ""}.`, "#parado", fP(["pncp", "mo_pagamentos"]));
+    if (P.obras_vigor) add("prefeitura", "parado", nf(P.obras_vigor), "Obras contratadas em andamento", `Somam <b>${reais(P.obras_vigor_valor)}</b> em contratos de obras e engenharia em vigor${P.obras_pago ? `; ${reais(P.obras_pago)} já foram pagos às obras contratadas` : ""}.`, "#parado/obras", fP(["pncp", "mo_pagamentos"]));
     if (C.contratos_vigor) add("prefeitura", "compras", reais(C.contratos_vigor_valor), `Em ${nf(C.contratos_vigor)} contratos em vigor`, "Serviços, compras e obras contratados e em execução, publicados no Portal Nacional de Contratações Públicas.", "#compras/contratos", fC(["pncp"]));
     if (C.pago_12m) add("prefeitura", "compras", reais(C.pago_12m), "Pagos nos últimos 12 meses", `A prefeitura e os fundos municipais pagaram <b>${nf(C.empresas_pagas || 0)} fornecedores</b> desde ${dataBR(C.pago_desde)}, somando ${reais(C.pago_total)}.`, "#compras", fC(["mo_pagamentos"]));
     if (f.receita_prevista && f.receita_arrecadada > f.receita_prevista) add("prefeitura", "dinheiro", pct((100 * (f.receita_arrecadada - f.receita_prevista)) / f.receita_prevista, 1), "Arrecadação acima do previsto em 2025", `A prefeitura arrecadou ${reais(f.receita_arrecadada)}, mais que os ${reais(f.receita_prevista)} previstos no orçamento.`, "#dinheiro", fonte("municipio"));
     if (areas["Saúde"] || areas["Educação"]) add("prefeitura", "dinheiro", reais((areas["Saúde"] || 0) + (areas["Educação"] || 0)), "Aplicados em saúde e educação em 2025", `${pct((100 * ((areas["Saúde"] || 0) + (areas["Educação"] || 0))) / f.despesa_liquidada, 0)} de tudo o que a prefeitura gastou no ano.`, "#dinheiro", fonte("municipio"));
     if (pesIni && pesFim && pesFim !== pesIni && pesFim.pct < pesIni.pct) add("prefeitura", "dinheiro", pct(pesFim.pct), pesFim.pct <= 54 ? "Gasto com pessoal de volta ao limite da lei" : "Gasto com pessoal em queda",
-      `Caiu de ${pct(pesIni.pct)} (${esc(pesIni.periodo.toLowerCase())}) para ${pct(pesFim.pct)} da receita em ${esc(pesFim.periodo.toLowerCase())}. A Lei de Responsabilidade Fiscal permite até 54%.`, "#dinheiro", fonte("municipio"));
-    if (P.recebido) add("prefeitura", "parado", reais(P.recebido), "Recebidos em convênios federais", `Dinheiro liberado pelo governo federal para ${nf(P.n_convenios)} convênios com Lagarto; ${nf(P.n_concluido || 0)} já concluídos.`, "#parado", fP(["cgu_convenios"]));
+      `Caiu de ${pct(pesIni.pct)} (${esc(pesIni.periodo.toLowerCase())}) para ${pct(pesFim.pct)} da receita em ${esc(pesFim.periodo.toLowerCase())}. A Lei de Responsabilidade Fiscal permite até 54%.`, "#dinheiro/pessoal", fonte("municipio"));
+    if (P.recebido) add("prefeitura", "parado", reais(P.recebido), "Recebidos em convênios federais", `Dinheiro liberado pelo governo federal para ${nf(P.n_convenios)} convênios com Lagarto; ${nf(P.n_concluido || 0)} já concluídos.`, "#parado/convenios", fP(["cgu_convenios"]));
     if (anos["2026"]) add("prefeitura", "emendas", reais(anos["2026"]), "Em emendas parlamentares pagas a Lagarto em 2026", anos["2024"] ? `Em 2024 foram ${reais(anos["2024"])}.` : "", "#emendas", fonte("emendas_lagarto"));
     if (C.com_disputa) add("prefeitura", "compras", nf(C.com_disputa), "Licitações com disputa entre empresas", `Desde ${C.desde || 2025}.${C.abertas ? ` Agora há <b>${nf(C.abertas)} abertas</b>, somando ${reais(C.abertas_valor)}.` : ""}`, "#compras/licitacoes", fC(["pncp"]));
     add("camara", "vereadores", pct(media, 0), "Presença média dos vereadores nas sessões", `Os ${nf(tit.length)} titulares, desde 2025. ${nf(tit.filter((v) => percV(v) >= 90).length)} deles foram a 9 de cada 10 sessões ou mais.`, "#vereadores", fonte("camara", ["sapl"]));
@@ -349,6 +349,25 @@ function faixaPerfil(pagina) {
     <div class="cr-faixa__corpo">${d.length ? `<ul class="cr-cartoes">${d.map(cartaoCrescendo).join("")}</ul>` : ""}${placar}</div></section>`;
 }
 // recolhe o que não é destaque do perfil num bloco no fim da página, sem tirar nada
+const ANCORAS = {
+  "convenios-vencidos": { estado: { grupoConv: "sem_conclusao", soObras: "nao" }, titulo: /Convênios e repasses|maiores casos de prazo vencido/ },
+  "convenios-perdidos": { estado: { grupoConv: "perdido", soObras: "nao" }, titulo: /Convênios e repasses|^Perdido/ },
+  convenios: { estado: { grupoConv: "todos", soObras: "nao" }, titulo: /Convênios e repasses/ },
+  caixa: { titulo: /carimbado/i },
+  obras: { titulo: /Obras contratadas/ },
+  "obras-alerta": { titulo: /Obras contratadas|Obras da prefeitura que pedem/ },
+  pessoal: { titulo: /Gasto com pessoal|Salários/ },
+};
+function irAncora(nome) {
+  const a = ANCORAS[nome];
+  if (!a) return false;
+  const h = $$("#app h2").find((x) => a.titulo.test(x.textContent.trim()));
+  if (!h) return false;
+  const det = h.closest("details");
+  if (det && !det.open) det.open = true;
+  (h.closest("section, li") || h).scrollIntoView({ block: "start", behavior: reduzMov ? "auto" : "smooth" });
+  return true;
+}
 const recolhidoAberto = {};
 function recolhePerfil(raiz, pagina) {
   if (!PERFIL) return;
@@ -790,9 +809,9 @@ function detLeiPagina(l) {
 }
 function detPixPagina(x) {
   const impedido = x.situacao.toLowerCase().startsWith("impedido");
-  return `<p class="simples__frase">${esc(x.objeto)}</p>
+  return `${impedido ? explicaPixImpedido() : ""}<p class="simples__frase">${esc(x.objeto)}</p>
     ${frasesDet([`Emenda Pix de <b>${linkPessoa(x.autor)}</b> em <b>${esc(x.ano)}</b>, no valor de <b>${reais(x.valor)}</b>.`,
-      impedido ? `<span class="texto-critico">O plano de uso está <b>impedido</b>: o governo federal apontou problema e o dinheiro pode não ser liberado.</span>` : `Situação do plano de uso: <b>${esc(x.situacao.toLowerCase())}</b>.`,
+      impedido ? "" : `Situação do plano de uso: <b>${esc(x.situacao.toLowerCase())}</b>.`,
       "Na emenda Pix o dinheiro cai direto no caixa da prefeitura, que precisa publicar como vai usar."])}
     ${campos([["Código da emenda", esc(x.emenda)], ["Valor", reaisCheio(x.valor)]])}
     ${/^\d+$/.test(x.emenda || "") ? linkLinha([[`https://portaldatransparencia.gov.br/emendas/detalhe?codigoEmenda=${x.emenda}`, "Ver a emenda no Portal da Transparência"]]) : ""}`;
@@ -1287,8 +1306,12 @@ function preencheLateral(chave) {
     if (!d.erro && tt.textContent === "Detalhes") tt.textContent = (tituloDoDetalhe(chave) || d.fornecedor || d.nome || frase(d.objeto || "")).replace(/\s+/g, " ").slice(0, 120) || "Detalhes";
     ligaFiltraveis(corpo);
   };
-  if (DET[chave]) return pinta();
-  documentos([chave]).then((r) => { DET[chave] = r[chave] || { erro: true }; }).catch(() => { DET[chave] = { erro: true }; })
+  // contrato aberto em Dinheiro parado: espera a lista de obras, que diz se ele tem alerta e por quê
+  const k0 = chave.split(":")[0];
+  if (k0 === "contrato" && rotaDoHash()[0] === "parado") pronto("parado");
+  const espera = k0 === "contrato" && extra.parado instanceof Promise ? extra.parado.catch(() => {}) : null;
+  if (DET[chave] && !espera) return pinta();
+  Promise.all([DET[chave] ? null : documentos([chave]).then((r) => { DET[chave] = r[chave] || { erro: true }; }).catch(() => { DET[chave] = { erro: true }; }), espera])
     .then(() => { pinta(); if (DET[chave].erro) delete DET[chave]; });
 }
 const fechaLateral = () => { if (lateral.open) lateral.close(); lateralChave = null; };
@@ -1424,7 +1447,7 @@ function vencedoresDet(d) {
 const RENDER_DET = {
   lic(d, chave) {
     const nRes = (d.itens || []).filter((i) => i.resultados?.length).length;
-    return `<p>${esc(frase(d.objeto))}</p>
+    return `${situacaoLic(d)}<p>${esc(frase(d.objeto))}</p>
       ${d.complemento ? `<p class="pequeno">${esc(d.complemento)}</p>` : ""}
       ${vencedoresDet(d)}
       ${campos([["Processo", esc(d.processo)], ["Base legal", d.amparo ? `<span data-dica="${esc(d.amparo_descricao || "")}">${esc(d.amparo)}</span>` : ""], ["Disputa", esc(d.disputa)],
@@ -1440,7 +1463,7 @@ const RENDER_DET = {
   },
   contrato(d, chave) {
     const pagos = d.pagamentos || [];
-    return `<p>${esc(frase(d.objeto))}</p>
+    return `${alertaObra(chave)}<p>${esc(frase(d.objeto))}</p>
       ${d.complemento ? `<p class="pequeno">${esc(d.complemento)}</p>` : ""}
       ${campos([["Empresa contratada", empresaDoContrato(d, chave)], ["Documento", esc(d.fornecedor_doc)], ["Tipo", esc(d.tipo)], ["Categoria", esc(d.categoria)], ["Processo", esc(d.processo)],
         ["Valor inicial", d.valor_inicial ? reaisCheio(d.valor_inicial) : ""], ["Valor global", reaisCheio(d.valor_global)],
@@ -1699,6 +1722,7 @@ function itemNota(n, comEmpresa = true) {
       ${n.estado === "atrasado" ? selo("critico", `vencida há ${dias(n.dias)}`) : n.estado === "recusado" ? selo("atencao", "nota não aprovada") : selo("neutro", "no prazo")}
       <span class="item__valor">${reaisCheio(n.valor)}</span></div>
     <p class="pequeno">${esc(n.tipo || "")}${n.tipo ? " · " : ""}vencimento ${esc(n.vencimento)} · situação na fila: ${esc(n.situacao)} · ${esc(n.orgao)}</p>
+    ${n.estado === "recusado" ? `<p class="pequeno discreto">"Não aprovado" quer dizer que a prefeitura não aprovou este documento para pagamento na fila oficial. O portal não informa o motivo (pode ser nota com erro, serviço não atestado ou valor contestado).</p>` : ""}
     <p class="pequeno discreto">${esc(n.fonte || "")}${comEmpresa && n.nota ? " · " + esc(n.nota) : ""}${n.empenho ? " · " + esc(n.empenho) : ""}</p>
   </li>`;
 }
@@ -1765,9 +1789,69 @@ const gruposConv = {
 };
 const seloGrupo = { sem_conclusao: ["atencao", "Prazo encerrado sem conclusão registrada"], andamento: ["neutro", "Em andamento"], contas: ["atencao", "Prestação de contas pendente"], irregular: ["critico", "Irregularidade registrada"], perdido: ["critico", "Anulado: dinheiro não veio"], concluido: ["bom", "Concluído"] };
 
+// O que cada situação do sistema federal quer dizer. O Portal da Transparência publica só a situação do
+// convênio, não o motivo: o motivo (contas que faltaram, gasto não aceito, prazo) fica no processo do órgão
+// federal que repassou o dinheiro. Por isso o detalhe explica a situação e diz onde está o processo.
+const SIGNIFICA_SITUACAO = {
+  "inadimplente": "O órgão federal registrou que uma obrigação do convênio não foi cumprida pela prefeitura: em geral, as contas não foram prestadas no prazo ou não foram aprovadas. Enquanto o registro durar, o município pode ficar impedido de receber novos repasses.",
+  "inadimplência suspensa": "Houve registro de inadimplência neste convênio (obrigação não cumprida, em geral contas não prestadas ou não aprovadas), mas o registro está suspenso. A suspensão acontece, por exemplo, por decisão judicial ou quando a gestão seguinte comprova que tomou providências contra o responsável. O caso não está encerrado.",
+  "prestação de contas rejeitada": "A prefeitura prestou contas de como usou o dinheiro, e o órgão federal não as aprovou. Isso pode levar à cobrança de devolução do dinheiro e à abertura de tomada de contas especial no órgão e no Tribunal de Contas da União.",
+  "aguardando prestação de contas": "O prazo do convênio acabou e o órgão federal espera que a prefeitura mostre como usou o dinheiro.",
+  "prestação de contas enviada para análise": "A prefeitura enviou as contas; o órgão federal ainda não concluiu a análise.",
+  "prestação de contas em análise": "A prefeitura enviou as contas; o órgão federal está analisando.",
+  "convênio anulado": "O convênio foi cancelado. O dinheiro combinado e não liberado não vem mais.",
+  "excluído": "O convênio foi excluído do sistema federal. O dinheiro combinado e não liberado não vem mais.",
+  "rescindido": "O convênio foi encerrado antes do fim, por uma das partes. O dinheiro combinado e não liberado não vem mais.",
+  "arquivado": "O órgão federal arquivou o processo do convênio.",
+  "concluído": "O convênio terminou e foi dado como concluído.",
+  "em execução": "O convênio está dentro do prazo, em andamento.",
+  "normal": "Não há pendência registrada no sistema federal.",
+  "adimplente": "Não há pendência registrada no sistema federal.",
+};
+// caixa que explica um alerta: o que o rótulo quer dizer, os números que levaram a ele e onde ver o motivo
+const explica = (tom, titulo, texto, onde = "") => `<div class="situacao-conv situacao-conv--${tom}"><p><b>${titulo}</b> ${texto}</p>${onde ? `<p class="pequeno discreto">${onde}</p>` : ""}</div>`;
+
+// obra com alerta (lista de obras de Dinheiro parado): por quê, com os números do próprio contrato
+function alertaObra(chave) {
+  const ob = (pronto("parado")?.obras_contratos || []).find((o) => o.alerta && o.det && "contrato-" + o.det.replace(/\W+/g, "-") === chave);
+  if (!ob) return "";
+  const onde = "Para entender o caso, peça à prefeitura (e-SIC ou Câmara) os boletins de medição da obra e as notas de empenho deste contrato.";
+  if (/metade/.test(ob.alerta))
+    return explica("irregular", `Alerta: ${esc(ob.alerta.toLowerCase())}.`, `O contrato terminou${ob.fim ? ` em ${dataBR(ob.fim)}` : ""} e os pagamentos ligados a ele no portal da prefeitura somam <b>${reais(ob.pago || 0)}</b> de <b>${reais(ob.valor)}</b> (${pct(ob.pct_pago || 0, 0)}). Pode ser obra entregue menor que o previsto, pagamento feito por outra fonte ou registro incompleto: o portal não diz qual.`, onde);
+  return explica("contas", `Alerta: ${esc(ob.alerta.toLowerCase())}.`, `O contrato foi assinado em <b>${dataBR(ob.assinatura)}</b> e continua em vigor, mas nenhum pagamento ligado a ele aparece no portal de despesas da prefeitura. Pode ser obra que ainda não começou, atraso na medição ou pagamento registrado de outra forma: o portal não diz qual.`, onde);
+}
+// licitação revogada, anulada ou suspensa
+const SIGNIFICA_LIC = {
+  revogada: "A prefeitura desistiu desta licitação por conveniência ou interesse público (art. 71 da Lei 14.133/2021): ela não segue e nada é comprado por ela.",
+  anulada: "A licitação foi cancelada por ilegalidade ou erro no processo (art. 71 da Lei 14.133/2021): ela não segue e nada é comprado por ela.",
+  suspensa: "A licitação está parada temporariamente, por decisão da própria prefeitura, de tribunal de contas ou da Justiça.",
+};
+function situacaoLic(d) {
+  const sig = SIGNIFICA_LIC[(d.situacao || "").toLowerCase()];
+  return sig ? explica(/suspens/i.test(d.situacao) ? "contas" : "irregular", `Situação no PNCP: ${esc(d.situacao.toLowerCase())}.`, sig,
+    "O PNCP registra a situação, mas não o motivo. O motivo costuma estar no termo de revogação, anulação ou suspensão publicado nos documentos desta licitação.") : "";
+}
+// emenda Pix com plano impedido
+const explicaPixImpedido = () => explica("irregular", "Plano de ação impedido.",
+  "O sistema federal das emendas Pix (Transferegov) marca o plano de ação como impedido quando há um impedimento para executar a emenda. Isso acontece, por exemplo, quando o município não apresentou no prazo o plano de trabalho de emendas Pix anteriores, ou por impedimento técnico previsto na lei de diretrizes orçamentárias.",
+  "O Portal da Transparência publica só a situação. O motivo deste caso fica no plano de ação, no Transferegov (especiais.transferegov.sistema.gov.br), ou pode ser pedido à prefeitura.");
+// emenda com valor cancelado ou aguardando
+function explicaEmenda(e) {
+  return (e.cancelado ? explica("irregular", `${reais(e.cancelado)} cancelados.`, "Parte do dinheiro reservado (empenhado) para esta emenda ficou para pagar em anos seguintes (restos a pagar) e foi cancelada: não será mais paga. O cancelamento acontece, por exemplo, por impedimento técnico, falta de execução no prazo ou decisão do governo.",
+      "O portal não publica o motivo de cada cancelamento. O órgão que executa a emenda pode informar, via Fala.BR (falabr.cgu.gov.br), indicando o código da emenda.") : "")
+    + (e.aguardando ? explica("contas", `${reais(e.aguardando)} aguardando.`, "Valor reservado (empenhado) para esta emenda que ainda não foi pago nem cancelado.") : "");
+}
+function situacaoConvenio(c) {
+  const sit = c.situacao.toLowerCase(), sig = SIGNIFICA_SITUACAO[sit];
+  const venceu = c.grupo === "sem_conclusao" ? " O prazo do convênio já acabou e o sistema não registra conclusão nem prestação de contas aprovada." : "";
+  const alerta = ["irregular", "contas", "perdido"].includes(c.grupo);
+  return `<div class="situacao-conv${alerta ? " situacao-conv--" + c.grupo : ""}"><p><b>Situação no sistema federal: ${esc(sit)}.</b> ${sig ? esc(sig) : ""}${venceu}</p>
+    ${alerta ? `<p class="pequeno discreto">O Portal da Transparência publica a situação, mas não o motivo detalhado. O motivo e os documentos ficam no processo do órgão que repassou o dinheiro: ${esc(c.concedente)}${c.det?.processo ? `, processo ${esc(c.det.processo)}` : ""}${c.det?.numero_original ? `, convênio original ${esc(c.det.numero_original)}` : ""}. Para ver, faça um pedido de acesso à informação no Fala.BR (falabr.cgu.gov.br) indicando o número do convênio, ${esc(c.numero)}.</p>` : ""}
+    <p class="pequeno discreto">Vigência: ${dataBR(c.inicio)} a ${dataBR(c.fim)}.</p></div>`;
+}
 function detConvenio(c) {
   const d = c.det, lib = d.liberacoes || [];
-  return campos([["Número", esc(c.numero) + (d.numero_original ? ` (original ${esc(d.numero_original)})` : "")], ["Instrumento", esc(d.instrumento)],
+  return situacaoConvenio(c) + campos([["Número", esc(c.numero) + (d.numero_original ? ` (original ${esc(d.numero_original)})` : "")], ["Instrumento", esc(d.instrumento)],
       ["Quem repassa", esc(c.concedente) + (d.ug_concedente && d.ug_concedente !== c.concedente ? ` · ${esc(d.ug_concedente)}` : "")], ["Processo", esc(d.processo)],
       ["Publicado em", esc(d.publicado)], ["Valor combinado", reaisCheio(c.valor)], ["Liberado", reaisCheio(c.liberado)],
       ["Falta liberar", c.valor > c.liberado ? reaisCheio(c.valor - c.liberado) : ""], ["Contrapartida da prefeitura", c.contrapartida ? reaisCheio(c.contrapartida) : ""],
@@ -1777,7 +1861,7 @@ function detConvenio(c) {
     + (d.emendas?.length ? desdobra("Emendas parlamentares ligadas", `<ul class="docs">${d.emendas.map((e) => `<li>${link(`https://portaldatransparencia.gov.br/emendas/detalhe?codigoEmenda=${e.codigo}`, "Emenda " + e.codigo)}${e.autor ? `<span class="pequeno">${esc(e.autor)}</span>` : ""}</li>`).join("")}</ul>`) : "");
 }
 function detEmenda(e) {
-  return campos([["Código", e.url ? link(e.url, e.codigo) : esc(e.codigo)], ["Área", esc(e.funcao) + (e.subfuncao ? ` · ${esc(e.subfuncao)}` : "")], ["Programa", esc(e.programa)],
+  return explicaEmenda(e) + campos([["Código", e.url ? link(e.url, e.codigo) : esc(e.codigo)], ["Área", esc(e.funcao) + (e.subfuncao ? ` · ${esc(e.subfuncao)}` : "")], ["Programa", esc(e.programa)],
       ["Plano orçamentário", esc(e.plano)], ["Onde aplicar", esc(e.localidade)], ["Reservado (empenhado)", reaisCheio(e.empenhado)], ["Liquidado no ano", reaisCheio(e.liquidado || 0)],
       ["Pago no ano", reaisCheio(e.pago_no_ano || 0)], ["Pago em anos seguintes (restos a pagar)", e.rp_pagos ? reaisCheio(e.rp_pagos) : ""],
       ["Cancelado", e.cancelado ? reaisCheio(e.cancelado) : ""], ["Ainda aguardando", e.aguardando ? reaisCheio(e.aguardando) : ""]])
@@ -1827,7 +1911,7 @@ paginas.parado = () => {
       </div>
       <ul class="itens">${itens.map((c) => `<li class="item conv conv--${c.grupo}">
         <div class="item__topo"><span class="item__titulo">${esc(frase(c.objeto).slice(0, 150))}${c.objeto.length > 150 ? "…" : ""}</span><span class="item__valor">${reais(c.valor)}</span></div>
-        <p class="conv__selos">${selo(...seloGrupo[c.grupo])}${c.anos_vencido ? ` <span class="pequeno discreto">prazo acabou há ${nf(c.anos_vencido, 1).replace(",0", "")} ano${c.anos_vencido >= 2 ? "s" : ""}</span>` : ""}${c.obra ? ` ${selo("neutro", "obra")}` : ""}</p>
+        <p class="conv__selos">${selo(...(c.grupo === "irregular" ? ["critico", "Irregularidade registrada: " + c.situacao.toLowerCase()] : seloGrupo[c.grupo]))}${c.anos_vencido ? ` <span class="pequeno discreto">prazo acabou há ${nf(c.anos_vencido, 1).replace(",0", "")} ano${c.anos_vencido >= 2 ? "s" : ""}</span>` : ""}${c.obra ? ` ${selo("neutro", "obra")}` : ""}</p>
         ${c.grupo !== "perdido" ? regua(c.liberado, c.valor, { rotulo: "liberado", cls: "regua--azul" }) : ""}
         <p class="pequeno discreto">${esc(c.orgao)} · ${esc(c.convenente)} · vigência ${dataBR(c.inicio)} a ${dataBR(c.fim)} · situação oficial: ${esc(c.situacao)}${c.autores.length ? ` · emenda de <b>${c.autores.map(esc).join(", ")}</b>` : ""} · <a href="${esc(c.url)}" target="_blank" rel="noopener">ver no Portal da Transparência</a></p>
         ${c.det ? detalheFixo("conv-" + c.numero, detConvenio(c), "Ver detalhes: liberações, emendas e prazos") : ""}
@@ -1873,9 +1957,9 @@ paginas.parado = () => {
 
     ${P.pix_impedidos.length ? `<section class="bloco">
       <h2>Emendas Pix com plano impedido</h2>
-      <p>O governo federal marcou estes planos de uso como impedidos: o dinheiro não pode ser executado até a prefeitura corrigir o plano.</p>
+      <p>O sistema federal marcou estes planos de ação como impedidos: a emenda não pode ser executada enquanto o impedimento durar. Abra o detalhe para ver o que isso quer dizer e onde está o motivo.</p>
       <ul class="itens">${P.pix_impedidos.map((p) => `<li class="item"><div class="item__topo"><span class="item__titulo">${esc(p.autor)}</span>${selo("critico", "Impedido")}<span class="discreto pequeno">plano ${esc(p.plano.toLowerCase())}</span><span class="item__valor">${reais(p.valor)}</span></div><p>${esc(p.objeto)}</p>
-        ${detalheFixo("pix-" + p.emenda + "-" + p.plano_acao, campos([["Emenda", esc(p.emenda)], ["Plano de ação", esc(p.plano_acao)], ["Programa", esc(p.programa)], ["Situação do plano de trabalho", esc(p.plano)], ["Situação do plano de ação", esc(p.acao)]]) + (p.objeto_completo && p.objeto_completo !== p.objeto ? `<p class="pequeno">${esc(p.objeto_completo)}</p>` : ""))}</li>`).join("")}</ul>
+        ${detalheFixo("pix-" + p.emenda + "-" + p.plano_acao, explicaPixImpedido() + campos([["Emenda", esc(p.emenda)], ["Plano de ação", esc(p.plano_acao)], ["Programa", esc(p.programa)], ["Situação do plano de trabalho", esc(p.plano)], ["Situação do plano de ação", esc(p.acao)]]) + (p.objeto_completo && p.objeto_completo !== p.objeto ? `<p class="pequeno">${esc(p.objeto_completo)}</p>` : ""))}</li>`).join("")}</ul>
       ${fonte("parado", ["cgu_emendas"])}
     </section>` : ""}
 
@@ -2332,7 +2416,7 @@ const RENDER_SIMPLES = {
   lic(d) {
     const itens = [...(d.itens || [])].sort((a, b) => (+b.total || 0) - (+a.total || 0));
     const total = somaV(itens, "total");
-    return `<p class="simples__frase">${esc(frase(d.objeto).slice(0, 320))}${d.objeto.length > 320 ? "…" : ""}</p>
+    return `${situacaoLic(d)}<p class="simples__frase">${esc(frase(d.objeto).slice(0, 320))}${d.objeto.length > 320 ? "…" : ""}</p>
       ${frasesDet([
         d.disputa && /dispensa|inexig/i.test(d.amparo || "") ? "Compra feita <b>sem disputa</b> entre empresas." : d.disputa ? `Empresas disputam pelo preço (${esc(d.disputa.toLowerCase())}).` : "",
         d.abertura ? `Propostas de <b>${dataBR(d.abertura)}</b> a <b>${dataBR(d.encerramento)}</b>.` : "",
@@ -2349,7 +2433,7 @@ const RENDER_SIMPLES = {
     const pagos = d.pagamentos || [], pago = somaV(pagos);
     const valor = d.valor_global || d.valor_inicial;
     const atras = (d.notas || []).filter((n) => n.estado === "atrasado");
-    return `<p class="simples__frase">${esc(frase(d.objeto).slice(0, 320))}${d.objeto.length > 320 ? "…" : ""}</p>
+    return `${alertaObra(chave)}<p class="simples__frase">${esc(frase(d.objeto).slice(0, 320))}${d.objeto.length > 320 ? "…" : ""}</p>
       ${frasesDet([
         empresaDoContrato(d, chave) ? `Empresa contratada: <b>${empresaDoContrato(d, chave)}</b>.` : "",
         `O contrato vale <b>${reais(valor)}</b>${d.valor_inicial && d.valor_global && Math.abs(d.valor_global - d.valor_inicial) > 1 ? ` (começou em ${reais(d.valor_inicial)})` : ""}.`,
@@ -2383,12 +2467,11 @@ const RENDER_SIMPLES = {
 RENDER_DET.empresa = RENDER_SIMPLES.empresa;
 function convSimples(c) {
   const d = c.det || {}, lib = d.liberacoes || [];
-  return `${frasesDet([
+  return `${situacaoConvenio(c)}${frasesDet([
       `O governo federal (${esc(c.orgao)}) combinou mandar <b>${reais(c.valor)}</b>.`,
       c.liberado ? `Já mandou <b>${reais(c.liberado)}</b> (${pct(Math.min(100, (100 * c.liberado) / (c.valor || 1)), 0)}), ${lib.length ? `em ${nf(lib.length)} ${lib.length > 1 ? "parcelas" : "parcela"}, a última em ${esc(lib[lib.length - 1].data)}` : "conforme o portal"}.` : "Ainda não mandou nada.",
       c.contrapartida ? `A prefeitura tinha de entrar com <b>${reais(c.contrapartida)}</b> do próprio caixa.` : "",
       `O prazo ia de <b>${dataBR(c.inicio)}</b> a <b>${dataBR(c.fim)}</b>${c.anos_vencido ? `: acabou há ${nf(c.anos_vencido, 1).replace(",0", "")} ano${c.anos_vencido >= 2 ? "s" : ""}` : ""}.`,
-      `Situação no sistema federal: <b>${esc(c.situacao.toLowerCase())}</b>.`,
       c.autores.filter((a) => !/sem informa/i.test(a)).length ? `O dinheiro veio de emenda de <b>${c.autores.filter((a) => !/sem informa/i.test(a)).map(esc).join(", ")}</b>.` : c.autores.length ? "Veio de emenda parlamentar, mas o sistema federal não informa o autor." : "",
     ])}
     ${tempoConvenio(c)}
@@ -2577,7 +2660,7 @@ function rotaDoHash() {
   return [rota, m[2]];
 }
 const estado = {};
-let rotaAtual = null;
+let rotaAtual = null, hashTratado = null, ancoraPendente = null;
 function marcaAba(rota) {
   $$("[data-rota]").forEach((a) => (a.dataset.rota === rota ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   $(".barra-inferior__mais")?.classList.toggle("ativo", !!$(`#menu-mais a[data-rota="${rota}"]`));
@@ -2586,10 +2669,23 @@ function marcaAba(rota) {
 }
 function render(mesmaRota = false) {
   const [rota, id] = rotaDoHash();
-  let mudouAba = false;
+  // só um endereço novo (toque num link) leva a um trecho; redesenhos por dados que chegam não mexem na rolagem
+  const novoHash = location.hash !== hashTratado;
+  hashTratado = location.hash;
+  let mudouAba = false, ancora = null;
+  if (novoHash && id && ANCORAS[id] && !["vereadores", "parlamentares", "compras"].includes(rota)) {
+    ancora = ancoraPendente = id;
+    const muda = Object.entries(ANCORAS[id].estado || {}).filter(([k, v]) => estado[k] !== v);
+    muda.forEach(([k, v]) => (estado[k] = v));
+    if (muda.length && rotaAtual === rota) mesmaRota = true;
+  }
   if (rota === "compras" && abasCompras.some(([k]) => k === id)) { mudouAba = estado.abaCompras !== id && rotaAtual === "compras"; estado.abaCompras = id; }
   const pagina = paginas[rota] ? rota : "";
   const mudouPagina = pagina !== rotaAtual;
+  const vaiAba = novoHash && rota === "compras" && abasCompras.some(([k]) => k === id) && rotaAtual !== null;
+  if (mudouPagina && !ancora) ancoraPendente = null;
+  // o trecho pode ainda não existir (dados carregando): tenta de novo nos próximos redesenhos
+  const desce = () => { if (ancoraPendente && irAncora(ancoraPendente)) { ancoraPendente = null; return; } if (vaiAba) $(".subabas")?.scrollIntoView({ block: "start" }); };
   if (mudouAba) mesmaRota = true;
   if (mudouPagina || mesmaRota) {
     const y = scrollY;
@@ -2616,12 +2712,18 @@ function render(mesmaRota = false) {
       // então o toque desce até a aba em vez de não fazer nada
       $$(".dv-faixa a[href^='#'], .cr-faixa a[href^='#']", app).forEach((a) => a.addEventListener("click", (e) => {
         if (decodeURIComponent(a.getAttribute("href")) !== decodeURIComponent(location.hash)) return;
+        if (irAncora(rotaDoHash()[1])) { e.preventDefault(); return; }
         const alvo = $(".subabas", app);
         if (!alvo) return;
         e.preventDefault();
         alvo.scrollIntoView({ block: "start", behavior: reduzMov ? "auto" : "smooth" });
       }));
       abreDetalhePendente();
+      // link para um trecho (#parado/obras) ou para uma aba de compras (#compras/atrasos): desce até ele
+      // depois que a página nova estiver desenhada e rolada para o topo
+      // página nova começa no topo (instantâneo: a rolagem suave do html deixava a página no meio)
+      if (mudouPagina) window.scrollTo({ top: 0, behavior: "instant" });
+      if (ancoraPendente || vaiAba) requestAnimationFrame(desce);
     };
     if (mudouPagina && document.startViewTransition && !reduzMov) { const vt = document.startViewTransition(troca); vt.ready.catch(() => {}); vt.finished.catch(() => {}); } else troca();
     if (mudouPagina) { window.scrollTo(0, 0); if (rotaAtual !== null) app.focus({ preventScroll: true }); } else window.scrollTo(0, y);
@@ -2631,7 +2733,8 @@ function render(mesmaRota = false) {
     document.title = ((pagina && PERFIL && PERFIS[PERFIL].rotulos[pagina]) || { "": nomeSite, dinheiro: "Dinheiro da cidade", emendas: "Emendas", vereadores: "Vereadores", parlamentares: "Deputados e senadores", leis: "Leis", eleicoes: "Eleições", sobre: "Sobre os dados", compras: "Compras e pagamentos", parado: "Dinheiro parado" }[pagina]) + (pagina ? " · " + nomeSite : PERFIL ? ": " + PERFIS[PERFIL].linha.split(".")[0].toLowerCase() : ": o dinheiro público e quem decide sobre ele");
   }
   marcaAba(pagina);
-  if (mudouAba) $(".subabas")?.scrollIntoView({ block: "start" });
+  // trecho da página que já está aberta (#parado → #parado/obras): nada a redesenhar, só descer
+  if ((ancora || vaiAba) && !mudouPagina && !mesmaRota) requestAnimationFrame(desce);
   if (id && pagina === "vereadores") { const v = D.camara.vereadores.find((x) => String(x.id) === id); if (v) abreFicha(fichaVereador(v, pronto("vereador:" + v.id))); }
   else if (id && pagina === "parlamentares") { const p = D.parlamentares.find((x) => x.id === id); if (p) abreFicha(fichaParlamentar(p, pronto("parlamentar:" + p.id))); }
   else if (id && pagina === "compras" && pronto("compras")?.empresas) {

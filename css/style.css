@@ -990,3 +990,8 @@ li:has(> .abre-lateral--mudo:focus-visible), li:has(> * > .abre-lateral--mudo:fo
 .outros__menu[hidden] { display: none; }
 .outros__menu a { padding: 10px 12px; text-decoration: none; }
 .recolhido { scroll-margin-top: 90px; }
+.situacao-conv { margin: 0 0 16px; padding: 12px 14px; border-left: 4px solid var(--papel-3); background: var(--papel-2); }
+.situacao-conv p { margin: 0 0 6px; }
+.situacao-conv p:last-child { margin-bottom: 0; }
+.situacao-conv--irregular, .situacao-conv--perdido { border-left-color: var(--critico); background: var(--critico-claro); }
+.situacao-conv--contas { border-left-color: var(--atencao); background: var(--atencao-claro); }
