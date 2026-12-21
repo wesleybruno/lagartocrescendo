@@ -2612,6 +2612,15 @@ function render(mesmaRota = false) {
         el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); location.hash = el.dataset.abre; } });
       });
       animaNumeros(app);
+      // destaque que aponta para a aba já aberta (#compras/atrasos estando nela): o endereço não muda,
+      // então o toque desce até a aba em vez de não fazer nada
+      $$(".dv-faixa a[href^='#'], .cr-faixa a[href^='#']", app).forEach((a) => a.addEventListener("click", (e) => {
+        if (decodeURIComponent(a.getAttribute("href")) !== decodeURIComponent(location.hash)) return;
+        const alvo = $(".subabas", app);
+        if (!alvo) return;
+        e.preventDefault();
+        alvo.scrollIntoView({ block: "start", behavior: reduzMov ? "auto" : "smooth" });
+      }));
       abreDetalhePendente();
     };
     if (mudouPagina && document.startViewTransition && !reduzMov) { const vt = document.startViewTransition(troca); vt.ready.catch(() => {}); vt.finished.catch(() => {}); } else troca();
