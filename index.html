@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lagarto Crescendo: o que a prefeitura e a Câmara estão fazendo</title>
+  <meta name="description" content="Obras e contratos em andamento, verbas que chegaram, pagamentos feitos, presença e leis da Câmara de Lagarto (SE). Dados oficiais, com fonte e data de extração.">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css?v=202612212000">
+  <link rel="stylesheet" href="css/tema.css?v=202612212000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='12' fill='%231F8A50'/%3E%3Cpath d='M16 5c3-4 8-3 9-2-2 3-6 4-9 2z' fill='%230F2A1E'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+  <header class="topo">
+    <a class="marca" href="#inicio" aria-label="Lagarto Crescendo, página inicial">
+      <svg class="marca__fruta" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="12"/><path d="M16 6c3-4 8-3 9-2-2 3-6 4-9 2z"/></svg>
+      <span class="marca__nome">Lagarto <em>Crescendo</em></span>
+    </a>
+    <nav class="abas" aria-label="Seções">
+      <a href="#inicio" data-rota="">Início</a>
+      <a href="#dinheiro" data-rota="dinheiro">Dinheiro</a>
+      <a href="#compras" data-rota="compras">Compras</a>
+      <a href="#parado" data-rota="parado">Dinheiro parado</a>
+      <a href="#emendas" data-rota="emendas" data-completo>Emendas</a>
+      <a href="#vereadores" data-rota="vereadores">Vereadores</a>
+      <a href="#parlamentares" data-rota="parlamentares">Deputados</a>
+      <a href="#leis" data-rota="leis" data-completo>Leis</a>
+      <a href="#eleicoes" data-rota="eleicoes" data-completo>Eleições</a>
+      <a href="#sobre" data-rota="sobre">Fontes</a>
+      <span class="abas__marcador" aria-hidden="true"></span>
+    </nav>
+    <div class="versao" role="group" aria-label="Versão do site">
+      <button type="button" data-versao="simples" aria-pressed="true">Simples</button>
+      <button type="button" data-versao="completa" aria-pressed="false">Completa</button>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1" aria-live="polite">
+    <p class="carregando">Carregando os dados…</p><noscript>Este site precisa de JavaScript ligado.</noscript>
+  </main>
+
+  <nav class="barra-inferior" aria-label="Seções principais">
+    <a href="#inicio" data-rota=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Início</a>
+    <a href="#compras" data-rota="compras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>Compras</a>
+    <a href="#parado" data-rota="parado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></svg>Parado</a>
+    <a href="#vereadores" data-rota="vereadores"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg>Vereadores</a>
+    <button class="barra-inferior__mais" type="button" aria-expanded="false" aria-controls="menu-mais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</button>
+  </nav>
+  <div class="menu-mais" id="menu-mais" hidden>
+    <a href="#dinheiro" data-rota="dinheiro">Dinheiro da cidade</a>
+    <a href="#emendas" data-rota="emendas" data-completo>Emendas parlamentares</a>
+    <a href="#parlamentares" data-rota="parlamentares">Deputados e senadores</a>
+    <a href="#leis" data-rota="leis" data-completo>Leis aprovadas</a>
+    <a href="#eleicoes" data-rota="eleicoes" data-completo>Eleições</a>
+    <a href="#sobre" data-rota="sobre">Fontes dos dados</a>
+  </div>
+
+  <dialog class="ficha" id="ficha" aria-labelledby="ficha-titulo">
+    <div class="ficha__corpo"></div>
+  </dialog>
+
+  <dialog class="lateral" id="lateral" aria-labelledby="lateral-titulo">
+    <div class="lateral__caixa">
+      <header class="lateral__topo">
+        <div><p class="lateral__tipo"></p><h2 id="lateral-titulo"></h2></div>
+        <button class="lateral__link" type="button">Copiar link</button>
+        <button class="lateral__fechar" type="button" aria-label="Fechar detalhes">×</button>
+      </header>
+      <div class="lateral__corpo"></div>
+    </div>
+  </dialog>
+
+  <div class="dica" id="dica" role="tooltip" hidden></div>
+
+  <footer class="rodape">
+    <p>Este site destaca os avanços registrados nos dados oficiais: obras, contratos, verbas recebidas, pagamentos, presença e leis. Todos os dados públicos continuam disponíveis nas páginas. Lagarto Crescendo reúne dados públicos oficiais (Câmara Municipal, Tesouro Nacional, CGU, PNCP, portal da prefeitura, Câmara dos Deputados e TSE). Os números mostram fatos registrados, não acusações. Os números [1], [2] indicam a fonte de cada dado; a lista das fontes, com a data de extração, fica no fim de cada tela. Encontrou um erro? Confira a fonte original na página <a href="#sobre">Sobre os dados</a>.</p>
+  </footer>
+  <script src="js/config.js"></script>
+  <script src="js/perfil.js?v=202612212000"></script>
+  <script type="module" src="js/app.js?v=202612212000"></script>
+</body>
+</html>
