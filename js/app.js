@@ -174,7 +174,7 @@ function destaquesPerfil() {
     if (P.sem_conclusao) add("prefeitura", "parado", reais(P.sem_conclusao), "Liberados para convênios vencidos sem conclusão", `Dinheiro federal que já chegou para <b>${nf(P.n_sem_conclusao)} convênios</b> cujo prazo acabou sem conclusão registrada.`, "#parado", fP(["cgu_convenios"]));
     if (P.caixa_vinculado) add("prefeitura", "parado", reais(P.caixa_vinculado), `Parados no caixa carimbado no fim de ${esc(P.caixa_ano)}`, "Dinheiro com destino definido em lei (saúde, educação, convênios) que estava em caixa sem uso.", "#parado", fP(["siconfi"]));
     if (P.perdido) add("prefeitura", "parado", reais(P.perdido + (P.emendas_canceladas || 0)), "De verba federal perdida", `<b>${nf(P.n_perdido || 0)} convênios</b> anulados, rescindidos ou excluídos e emendas canceladas: dinheiro que não vem mais.`, "#parado", fP(["cgu_convenios", "cgu_emendas"]));
-    if (P.obras_alerta) add("prefeitura", "parado", nf(P.obras_alerta), "Obras com alerta", "Contratos de obra encerrados com menos da metade paga, ou assinados há mais de 6 meses sem nenhum pagamento.", "#parado", fP(["pncp"]));
+    if (P.obras_alerta) add("prefeitura", "parado", nf(P.obras_alerta), "Obras com alerta", "Contratos de obra encerrados com menos da metade paga, ou assinados há mais de 6 meses sem nenhum pagamento.", "#parado", fP(["pncp", "mo_pagamentos"]));
     const faltoso = [...tit].filter((v) => !v.afastamento).sort((a, b) => b.faltas - a.faltas)[0];
     const faltas = tit.reduce((s, v) => s + v.faltas, 0), just = tit.reduce((s, v) => s + (v.justificadas || 0), 0);
     const afast = tit.filter((v) => v.afastamento), fAfast = afast.reduce((s, v) => s + v.faltas, 0);
@@ -185,7 +185,7 @@ function destaquesPerfil() {
     const nunca = ps.filter((x) => x.verba_lagarto && !x.verba_lagarto.ultimo_mes);
     if (nunca.length) add("parlamentares", "parlamentares", nf(nunca.length), `${nunca.length > 1 ? "Parlamentares" : "Parlamentar"} de Sergipe que nunca mandaram verba para Lagarto`, nunca.map((x) => esc(x.nome)).join(", ") + `, desde ${esc(nunca[0].verba_lagarto.dados_desde)}.`, "#parlamentares", fonte("parlamentares", ["cgu_emendas"]));
   } else if (PERFIL === "crescendo") {
-    if (P.obras_vigor) add("prefeitura", "parado", nf(P.obras_vigor), "Obras contratadas em andamento", `Somam <b>${reais(P.obras_vigor_valor)}</b> em contratos de obras e engenharia em vigor${P.obras_pago ? `; ${reais(P.obras_pago)} já foram pagos às obras contratadas` : ""}.`, "#parado", fP(["pncp"]));
+    if (P.obras_vigor) add("prefeitura", "parado", nf(P.obras_vigor), "Obras contratadas em andamento", `Somam <b>${reais(P.obras_vigor_valor)}</b> em contratos de obras e engenharia em vigor${P.obras_pago ? `; ${reais(P.obras_pago)} já foram pagos às obras contratadas` : ""}.`, "#parado", fP(["pncp", "mo_pagamentos"]));
     if (C.contratos_vigor) add("prefeitura", "compras", reais(C.contratos_vigor_valor), `Em ${nf(C.contratos_vigor)} contratos em vigor`, "Serviços, compras e obras contratados e em execução, publicados no Portal Nacional de Contratações Públicas.", "#compras/contratos", fC(["pncp"]));
     if (C.pago_12m) add("prefeitura", "compras", reais(C.pago_12m), "Pagos nos últimos 12 meses", `A prefeitura e os fundos municipais pagaram <b>${nf(C.empresas_pagas || 0)} fornecedores</b> desde ${dataBR(C.pago_desde)}, somando ${reais(C.pago_total)}.`, "#compras", fC(["mo_pagamentos"]));
     if (f.receita_prevista && f.receita_arrecadada > f.receita_prevista) add("prefeitura", "dinheiro", pct((100 * (f.receita_arrecadada - f.receita_prevista)) / f.receita_prevista, 1), "Arrecadação acima do previsto em 2025", `A prefeitura arrecadou ${reais(f.receita_arrecadada)}, mais que os ${reais(f.receita_prevista)} previstos no orçamento.`, "#dinheiro", fonte("municipio"));
@@ -205,29 +205,206 @@ function destaquesPerfil() {
   }
   return d;
 }
-const cartaoPerfil = (x) => `<li class="vitrine__cartao"><a class="vitrine__link" href="${esc(x.link)}"><span class="vitrine__valor num">${x.valor}</span><b class="vitrine__titulo">${x.titulo}</b></a><p>${x.texto}</p>${x.fonteHtml || ""}</li>`;
-// vitrine do início: prefeitura e Câmara primeiro, deputados depois
+// Cada perfil tem a sua capa, a sua faixa no alto das páginas e o seu menu. O que não é destaque do perfil
+// não some: vai para um bloco recolhido no fim da página ("Outros dados desta página"), que abre com um toque.
+const PERFIS = {
+  devendo: {
+    chamada: "Lagarto Devendo", titulo: "O que a prefeitura e a Câmara ficaram devendo a Lagarto",
+    linha: "Contas atrasadas, dinheiro parado ou perdido, gastos acima do limite e faltas. Tudo com dados oficiais.",
+    faixa: "Conta em aberto",
+    menu: ["", "compras", "parado", "vereadores", "dinheiro", "leis"],
+    rotulos: { compras: "Contas" },
+    aba: "atrasos",
+    recolher: {
+      "simples:compras": [/Quem mais recebeu/, /maiores contratos/, /quer comprar agora/],
+      "simples:dinheiro": [/que entraram, de onde/, /gastos, para onde/],
+      "completa:dinheiro": [/De onde vem/, /Em que a prefeitura gastou/],
+    },
+  },
+  crescendo: {
+    chamada: "Lagarto Crescendo", titulo: "O que a prefeitura e a Câmara estão fazendo por Lagarto",
+    linha: "Obras, contratos, verbas que chegaram, pagamentos feitos, presença e leis. Tudo com dados oficiais.",
+    faixa: "O que está avançando",
+    menu: ["", "parado", "compras", "dinheiro", "vereadores", "leis"],
+    rotulos: { parado: "Obras e convênios" },
+    cabecalho: { parado: ["Obras e convênios", "Obras contratadas, convênios federais e o dinheiro que chegou a Lagarto. Mais abaixo, também o que ainda não virou entrega."] },
+    aba: "contratos",
+    recolher: {
+      "simples:compras": [/Contas vencidas/, /esperando há mais tempo/],
+      "simples:parado": [/^Perdido/, /prazo vencido/, /pedem explicação/],
+      "completa:parado": [/não chegaram inteiras/, /plano impedido/],
+    },
+  },
+};
+const ICONES_PERFIL = {
+  compras: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/>',
+  parado: '<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>',
+  dinheiro: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.6-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.9-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.6-3-1.5M12 6v1.8M12 16.4V18"/>',
+  emendas: '<path d="M4 7h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+  vereadores: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 1.8 6 5.5"/>',
+  leis: '<path d="M7 3h10v18H7z"/><path d="M10 8h4M10 12h4M10 16h2"/>',
+  parlamentares: '<path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M3 10l9-6 9 6z"/>',
+};
+const iconePerfil = (pagina) => `<svg class="icone-perfil" viewBox="0 0 24 24" aria-hidden="true">${ICONES_PERFIL[pagina] || ICONES_PERFIL.dinheiro}</svg>`;
+const dois = (n) => String(n).padStart(2, "0");
+
+// placar dos vereadores: quem mais faltou (Devendo) ou quem mais foi às sessões (Crescendo)
+function placarVereadores(n = 6) {
+  const tit = D.camara.vereadores.filter((v) => v.titular && v.sessoes_devidas);
+  if (!tit.length) return "";
+  if (PERFIL === "devendo") {
+    const l = [...tit].sort((a, b) => b.faltas - a.faltas).slice(0, n), max = Math.max(1, l[0].faltas);
+    return `<figure class="placar placar--faltas"><figcaption>Faltas desde 2025, por vereador</figcaption><ol>${l.map((v) => `<li><a href="#vereadores-${v.id}">
+      <span class="placar__nome">${esc(v.nome)}${v.afastamento ? `<small>afastamento registrado: ${esc(v.afastamento.toLowerCase())}</small>` : ""}</span>
+      <span class="placar__barra" style="--p:${((100 * v.faltas) / max).toFixed(1)}%"></span><b class="num">${nf(v.faltas)}</b></a></li>`).join("")}</ol>
+      ${fonte("camara", ["sapl"])}</figure>`;
+  }
+  const l = [...tit].sort((a, b) => percV(b) - percV(a) || b.total - a.total).slice(0, n);
+  return `<figure class="placar placar--presenca"><figcaption>Presença nas sessões desde 2025</figcaption><ol>${l.map((v) => `<li><a href="#vereadores-${v.id}">
+    <span class="placar__nome">${esc(v.nome)}<small>${nf(v.presencas)} de ${nf(v.sessoes_devidas)} sessões · ${nf(v.total)} proposições</small></span>
+    <span class="placar__barra" style="--p:${percV(v).toFixed(1)}%"></span><b class="num">${pct(percV(v), 0)}</b></a></li>`).join("")}</ol>
+    ${fonte("camara", ["sapl"])}</figure>`;
+}
+
+// Lagarto Devendo: aviso de cobrança. Um placar com a maior conta, depois o dossiê numerado.
+const linhaDevendo = (x, i) => `<li class="dv-item"><a class="dv-item__link" href="${esc(x.link)}"><span class="dv-item__n">Nº ${dois(i)}</span>
+  <span class="dv-item__valor num">${x.valor}</span><span class="dv-item__corpo"><b>${x.titulo}</b><span>${x.texto}</span></span></a>${x.fonteHtml || ""}</li>`;
+function capaDevendo(d) {
+  const P = PERFIS.devendo, [topo, ...resto] = d;
+  let i = 1;
+  const grupo = (g, rot, titulo, extra = "") => {
+    const l = resto.filter((x) => x.grupo === g);
+    if (!l.length) return "";
+    return `<section class="dv-dossie${extra ? " dv-dossie--com-placar" : ""}"><header class="dv-dossie__topo"><span>${rot}</span><h2>${titulo}</h2></header>
+      <div class="dv-dossie__corpo"><ol class="dv-lista">${l.map((x) => linhaDevendo(x, ++i)).join("")}</ol>${extra}</div></section>`;
+  };
+  const letreiro = d.slice(0, 8).map((x) => `<span><b>${x.valor}</b> ${x.titulo.replace(/<[^>]+>/g, "").toLowerCase()}</span>`).join("");
+  return `<section class="dv-capa">
+    <div class="dv-letreiro" aria-hidden="true"><div class="dv-letreiro__trilho">${letreiro}${letreiro}</div></div>
+    <div class="dv-capa__dentro">
+      <div class="dv-capa__texto"><p class="dv-carimbo">${P.faixa}</p><h1 class="dv-h1">${P.titulo}</h1><p class="dv-capa__linha">${P.linha}</p></div>
+      ${topo ? `<div class="dv-placar"><a href="${esc(topo.link)}"><span class="dv-placar__rot">Nº 01 · ${topo.grupo === "camara" ? "Câmara" : "Prefeitura"}</span>
+        <span class="dv-placar__valor num">${topo.valor}</span><b class="dv-placar__titulo">${topo.titulo}</b><span class="dv-placar__selo" aria-hidden="true">Vencido</span>
+        <span class="dv-placar__texto">${topo.texto}</span></a>${topo.fonteHtml || ""}</div>` : ""}
+    </div></section>
+  <div class="dv-folha">
+    ${grupo("prefeitura", "Dossiê 1", "Prefeitura")}
+    ${grupo("camara", "Dossiê 2", "Câmara de Vereadores", placarVereadores())}
+    ${grupo("parlamentares", "Dossiê 3", "Deputados e senadores")}
+    <p class="dv-nota">Cada número leva à página com os detalhes e as fontes oficiais. Os demais dados da cidade continuam no site, recolhidos logo abaixo e nas páginas do menu.</p>
+  </div>`;
+}
+
+// Lagarto Crescendo: canteiro de obras ao sol. Três números grandes, depois cartões por tema.
+const cartaoCrescendo = (x) => `<li class="cr-cartao"><a class="cr-cartao__link" href="${esc(x.link)}">${iconePerfil(x.pagina)}
+  <span class="cr-cartao__valor num">${x.valor}</span><b class="cr-cartao__titulo">${x.titulo}</b></a><p>${x.texto}</p>${x.fonteHtml || ""}</li>`;
+function capaCrescendo(d) {
+  const P = PERFIS.crescendo, pref = d.filter((x) => x.grupo === "prefeitura"), trio = pref.slice(0, 3);
+  const resto = d.filter((x) => !trio.includes(x));
+  const grupo = (g, titulo, extra = "") => {
+    const l = resto.filter((x) => x.grupo === g);
+    if (!l.length && !extra) return "";
+    return `<section class="cr-secao${extra ? " cr-secao--com-placar" : ""}"><h2 class="cr-secao__titulo">${titulo}</h2>
+      <div class="cr-secao__corpo">${l.length ? `<ul class="cr-cartoes">${l.map(cartaoCrescendo).join("")}</ul>` : ""}${extra}</div></section>`;
+  };
+  const barras = [28, 40, 34, 52, 47, 66, 60, 82, 76, 100];
+  return `<section class="cr-capa"><div class="cr-capa__dentro">
+    <div class="cr-capa__texto"><p class="cr-etiqueta">${P.chamada}</p><h1 class="cr-h1">${P.titulo}</h1><p class="cr-capa__linha">${P.linha}</p></div>
+    <svg class="cr-sol" viewBox="0 0 320 220" aria-hidden="true"><circle class="cr-sol__disco" cx="252" cy="58" r="34"/>
+      ${barras.map((h, k) => `<rect class="cr-sol__barra" style="--k:${k}" x="${12 + k * 30}" y="${210 - h * 1.5}" width="20" height="${h * 1.5}" rx="6"/>`).join("")}
+      <path class="cr-sol__linha" d="M22 ${210 - 28 * 1.5 - 14} ${barras.map((h, k) => `L${22 + k * 30} ${210 - h * 1.5 - 14}`).join(" ")}"/></svg>
+    ${trio.length ? `<ul class="cr-trio">${trio.map((x) => `<li><a href="${esc(x.link)}"><span class="cr-trio__valor num">${x.valor}</span><span class="cr-trio__titulo">${x.titulo}</span></a><p>${x.texto}</p>${x.fonteHtml || ""}</li>`).join("")}</ul>` : ""}
+  </div></section>
+  <div class="cr-folha">
+    ${grupo("prefeitura", "Prefeitura")}
+    ${grupo("camara", "Câmara de Vereadores", placarVereadores())}
+    ${grupo("parlamentares", "Deputados e senadores")}
+    <p class="cr-nota">Cada número leva à página com os detalhes e as fontes oficiais. Os demais dados da cidade continuam no site, recolhidos logo abaixo e nas páginas do menu.</p>
+  </div>`;
+}
 function vitrinePerfil() {
   const d = destaquesPerfil();
   if (!d.length) return "";
-  const P = PERFIS[PERFIL];
-  const grupo = (g, titulo) => { const l = d.filter((x) => x.grupo === g); return l.length ? `<section class="vitrine__grupo"><h2>${titulo}</h2><ul class="vitrine__lista">${l.map(cartaoPerfil).join("")}</ul></section>` : ""; };
-  return `<section class="vitrine vitrine--${PERFIL}"><div class="vitrine__dentro">
-    <p class="vitrine__chamada">${P.chamada}</p><h1 class="vitrine__h1">${P.titulo}</h1><p class="vitrine__linha">${P.linha}</p>
-    ${grupo("prefeitura", "Prefeitura")}${grupo("camara", "Câmara de Vereadores")}${grupo("parlamentares", "Deputados e senadores")}
-    <p class="vitrine__nota">Todos os dados públicos continuam no site, nas páginas abaixo. Cada número leva à página com os detalhes e às fontes oficiais.</p>
-  </div></section>`;
+  return PERFIL === "devendo" ? capaDevendo(d) : capaCrescendo(d);
 }
-// faixa no alto das páginas: os destaques daquela página
+// faixa no alto das páginas: os destaques daquela página, no estilo de cada perfil
 function faixaPerfil(pagina) {
-  const d = destaquesPerfil().filter((x) => x.pagina === pagina || (pagina === "parado" && x.pagina === "parado"));
-  if (!d.length) return "";
-  return `<section class="faixa-perfil faixa-perfil--${PERFIL}" aria-label="${esc(PERFIS[PERFIL].faixa)}"><p class="faixa-perfil__rotulo">${PERFIS[PERFIL].faixa}</p><ul class="vitrine__lista">${d.slice(0, 4).map(cartaoPerfil).join("")}</ul></section>`;
+  const d = destaquesPerfil().filter((x) => x.pagina === pagina).slice(0, 4);
+  const placar = pagina === "vereadores" && VERSAO === "completa" ? placarVereadores(5) : "";
+  if (!d.length && !placar) return "";
+  const P = PERFIS[PERFIL];
+  if (PERFIL === "devendo")
+    return `<section class="dv-faixa" aria-label="${esc(P.faixa)}"><p class="dv-carimbo dv-carimbo--peq">${P.faixa}</p>
+      <div class="dv-faixa__corpo"><ol class="dv-lista">${d.map((x, i) => linhaDevendo(x, i + 1)).join("")}</ol>${placar}</div></section>`;
+  return `<section class="cr-faixa" aria-label="${esc(P.faixa)}"><p class="cr-etiqueta">${P.faixa}</p>
+    <div class="cr-faixa__corpo">${d.length ? `<ul class="cr-cartoes">${d.map(cartaoCrescendo).join("")}</ul>` : ""}${placar}</div></section>`;
 }
-const PERFIS = {
-  devendo: { chamada: "Lagarto Devendo", titulo: "O que a prefeitura e a Câmara ficaram devendo a Lagarto", linha: "Contas atrasadas, dinheiro parado ou perdido, gastos acima do limite e faltas. Tudo com dados oficiais.", faixa: "O que fica devendo" },
-  crescendo: { chamada: "Lagarto Crescendo", titulo: "O que a prefeitura e a Câmara estão fazendo por Lagarto", linha: "Obras, contratos, verbas que chegaram, pagamentos feitos, presença e leis. Tudo com dados oficiais.", faixa: "O que está avançando" },
-};
+// recolhe o que não é destaque do perfil num bloco no fim da página, sem tirar nada
+const recolhidoAberto = {};
+function recolhePerfil(raiz, pagina) {
+  if (!PERFIL) return;
+  const pg = $(".pagina", raiz);
+  if (!pg) return;
+  const cab = PERFIS[PERFIL].cabecalho?.[pagina], h = cab && $(":scope > header", pg);
+  if (h) { $("h1", h).textContent = cab[0]; const p = $("p", h); if (p) p.textContent = cab[1]; }
+  const inicio = pagina === "";
+  const regras = PERFIS[PERFIL].recolher[`${VERSAO}:${pagina}`];
+  if (!inicio && !regras) return;
+  // no início, a abertura do site neutro (fora de .pagina) também vai para o bloco recolhido
+  const fora = inicio ? [...raiz.children].filter((el) => el !== pg && !el.matches(".dv-capa, .dv-folha, .cr-capa, .cr-folha")) : [];
+  const fixo = "details.glossario, .para-completa, .fontes-fim, p.refs, .controles, .busca, .dv-faixa, .cr-faixa" + (inicio ? "" : ", header");
+  const mover = [];
+  for (const el of [...pg.children]) {
+    if (el.matches(fixo)) continue;
+    const t = (el.querySelector("h1, h2, h3")?.textContent || "").trim();
+    if (inicio || regras.some((r) => r.test(t))) {
+      mover.push(el);
+      if (el.nextElementSibling?.matches("p.refs")) mover.push(el.nextElementSibling);
+    }
+  }
+  mover.unshift(...fora);
+  if (!mover.length) return;
+  const n = mover.filter((el) => !el.matches("p.refs")).length;
+  const det = document.createElement("details");
+  det.className = "recolhido";
+  det.open = !!recolhidoAberto[VERSAO + pagina];
+  det.innerHTML = `<summary><span class="recolhido__titulo">${inicio ? "Todos os outros números da cidade" : "Outros dados desta página"}</span>
+    <span class="recolhido__sub">${inicio ? "A visão geral completa, com todas as respostas" : `${n} ${n > 1 ? "partes" : "parte"}`} · continuam aqui, só não estão em destaque</span></summary><div class="recolhido__corpo"></div>`;
+  // gráficos que medem a largura (o fluxo do dinheiro) se redesenham ao abrir
+  det.addEventListener("toggle", () => { recolhidoAberto[VERSAO + pagina] = det.open; if (det.open) window.onresize?.(); });
+  const corpo = det.lastElementChild;
+  const antes = $(":scope > details.glossario, :scope > .para-completa, :scope > .fontes-fim", pg);
+  pg.insertBefore(det, antes);
+  mover.forEach((el) => corpo.appendChild(el));
+}
+// menu: o que é destaque do perfil vem primeiro; o resto fica em "outros dados", mais discreto
+function aplicaPerfilMenu() {
+  if (!PERFIL) return;
+  const P = PERFIS[PERFIL];
+  document.body.classList.add("perfil", "perfil-" + PERFIL);
+  for (const [rota, txt] of Object.entries(P.rotulos)) {
+    $$(`.abas a[data-rota="${rota}"], #menu-mais a[data-rota="${rota}"]`).forEach((a) => (a.textContent = txt));
+    const b = $(`.barra-inferior a[data-rota="${rota}"]`);
+    if (b) b.lastChild.textContent = txt.split(" ")[0];
+  }
+  const abas = $(".abas");
+  if (!abas) return;
+  const marcador = $(".abas__marcador", abas);
+  P.menu.forEach((r) => { const a = $(`a[data-rota="${r}"]`, abas); if (a) abas.insertBefore(a, marcador); });
+  // no computador, as demais páginas ficam numa lista "Outros dados"; no celular, já estão no menu "Mais"
+  const outros = document.createElement("div");
+  outros.className = "outros";
+  outros.innerHTML = `<button class="outros__botao" type="button" aria-expanded="false" aria-controls="outros-menu">Outros dados<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="outros__menu" id="outros-menu" hidden></div>`;
+  const menu = $(".outros__menu", outros), botao = $(".outros__botao", outros);
+  $$("a[data-rota]", abas).forEach((a) => { if (!P.menu.includes(a.dataset.rota)) menu.appendChild(a); });
+  abas.after(outros);
+  const fecha = () => { menu.hidden = true; botao.setAttribute("aria-expanded", "false"); };
+  botao.addEventListener("click", () => { const abrir = menu.hidden; menu.hidden = !abrir; botao.setAttribute("aria-expanded", String(abrir)); });
+  menu.addEventListener("click", fecha);
+  document.addEventListener("click", (e) => { if (!e.target.closest(".outros")) fecha(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { fecha(); botao.focus(); } });
+}
+aplicaPerfilMenu();
 
 // foto do vereador: miniatura guardada no banco (documento fotos_vereadores), carregada só onde há rostos
 const fotoVer = (v) => { const f = pronto("fotos_vereadores"); return f && !f.erro ? f[v.id] : null; };
@@ -1280,7 +1457,7 @@ paginas.compras = () => {
   const C = pronto("compras");
   if (!C) return esperando("compras");
   if (C.erro) return falhou("compras");
-  const aba = estado.abaCompras || "visao";
+  const aba = estado.abaCompras || (PERFIL && PERFIS[PERFIL].aba) || "visao";
   const emVigor = C.contratos.filter((c) => c.status === "Em vigor");
   const anos = Object.keys(C.pagamentos.por_secretaria);
   const periodo = anos.length > 1 ? `${anos[0]} a ${anos[anos.length - 1]}` : anos[0];
@@ -2414,6 +2591,7 @@ function render(mesmaRota = false) {
       if (tmp) tmp.innerHTML = html;
       const vivaNova = tmp && tmp.querySelector(`.busca[data-busca="${viva.dataset.busca}"]`);
       if (vivaNova) trocaMantendo(app, tmp, viva, vivaNova); else app.innerHTML = html;
+      recolhePerfil(app, pagina);
       numeraFontes(app);
       if (mesmaRota) $$(".entrando", app).forEach((el) => el.classList.remove("entrando"));
       pg.depois?.();
@@ -2430,7 +2608,7 @@ function render(mesmaRota = false) {
     rotaAtual = pagina;
     if (pagina !== "") window.onresize = null;
     const nomeSite = PERFIL ? PERFIS[PERFIL].chamada : "Lagarto às Claras";
-    document.title = { "": nomeSite, dinheiro: "Dinheiro da cidade", emendas: "Emendas", vereadores: "Vereadores", parlamentares: "Deputados e senadores", leis: "Leis", eleicoes: "Eleições", sobre: "Sobre os dados", compras: "Compras e pagamentos", parado: "Dinheiro parado" }[pagina] + (pagina ? " · " + nomeSite : PERFIL ? ": " + PERFIS[PERFIL].linha.split(".")[0].toLowerCase() : ": o dinheiro público e quem decide sobre ele");
+    document.title = ((pagina && PERFIL && PERFIS[PERFIL].rotulos[pagina]) || { "": nomeSite, dinheiro: "Dinheiro da cidade", emendas: "Emendas", vereadores: "Vereadores", parlamentares: "Deputados e senadores", leis: "Leis", eleicoes: "Eleições", sobre: "Sobre os dados", compras: "Compras e pagamentos", parado: "Dinheiro parado" }[pagina]) + (pagina ? " · " + nomeSite : PERFIL ? ": " + PERFIS[PERFIL].linha.split(".")[0].toLowerCase() : ": o dinheiro público e quem decide sobre ele");
   }
   marcaAba(pagina);
   if (id && pagina === "vereadores") { const v = D.camara.vereadores.find((x) => String(x.id) === id); if (v) abreFicha(fichaVereador(v, pronto("vereador:" + v.id))); }

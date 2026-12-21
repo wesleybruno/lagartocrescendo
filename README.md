@@ -6,13 +6,14 @@ Site estático (HTML, CSS e JavaScript, sem dependências). Lê os mesmos dados 
 publicados no Supabase pela coleta automática do repositório `wesleybruno/lagartoasclaras`, com a chave pública
 de leitura (`js/config.js`). Este repositório não coleta nada: os dados se atualizam sozinhos quando a coleta roda.
 
-O que muda em relação ao Lagarto às Claras é só o destaque: a vitrine do início e a faixa no alto das páginas da
-prefeitura e da Câmara (perfil `crescendo`, em `js/perfil.js`), o nome, as cores (`css/tema.css`) e o rodapé.
-Todos os dados continuam disponíveis nas páginas, com as fontes numeradas no fim de cada tela.
+O que muda em relação ao Lagarto às Claras é o destaque e a identidade: a capa do início, a faixa no alto das
+páginas, a ordem do menu (perfil `crescendo`, em `js/perfil.js`), o nome, o visual (`css/tema.css`) e o rodapé.
+O que não é destaque não foi removido: fica recolhido em "Outros dados desta página" e nas páginas do menu
+"Outros dados". Todos os dados continuam disponíveis, com as fontes numeradas no fim de cada tela.
 
 ## Atualizar o código
 
-Os arquivos `index.html`, `css/style.css`, `js/app.js`, `js/config.js` e `fonts/` são gerados a partir do
+Os arquivos `index.html`, `css/style.css`, `js/app.js`, `js/config.js`, `css/tema.css` e `fonts/` são gerados a partir do
 Lagarto às Claras. Para trazer as mudanças de lá:
 
     python3 scripts/gera_versoes.py crescendo ../lagartocrescendo   # rodado dentro de lagartoasclaras
