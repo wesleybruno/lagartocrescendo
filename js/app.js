@@ -354,7 +354,7 @@ const ANCORAS = {
   "convenios-perdidos": { estado: { grupoConv: "perdido", soObras: "nao" }, titulo: /Convênios e repasses|^Perdido/ },
   convenios: { estado: { grupoConv: "todos", soObras: "nao" }, titulo: /Convênios e repasses/ },
   caixa: { titulo: /carimbado/i },
-  obras: { titulo: /Obras contratadas/ },
+  obras: { titulo: /Obras contratadas|^Obras em andamento/ },
   "obras-alerta": { titulo: /Obras contratadas|Obras da prefeitura que pedem/ },
   pessoal: { titulo: /Gasto com pessoal|Salários/ },
 };
@@ -1272,7 +1272,7 @@ const DET = {}; // chave -> dados (ou {erro})
 const FIXOS = {}; // id -> html já pronto
 const detalhe = (chave, rotulo = "Ver detalhes") => chave ? `<button type="button" class="abre-lateral" data-lateral="${esc(chave)}">${esc(rotulo)}<span aria-hidden="true">›</span></button>` : "";
 const detalheFixo = (id, html, rotulo = "Ver detalhes") => { FIXOS[id] = html; return `<button type="button" class="abre-lateral" data-lateral-fixo="${esc(id)}">${esc(rotulo)}<span aria-hidden="true">›</span></button>`; };
-const TIPO_LATERAL = { lic: "Licitação", contrato: "Contrato", empresa: "Empresa", conv: "Convênio", sconv: "Convênio", em: "Emenda parlamentar", pix: "Emenda Pix",
+const TIPO_LATERAL = { nota: "Nota na fila de pagamento", lic: "Licitação", contrato: "Contrato", empresa: "Empresa", conv: "Convênio", sconv: "Convênio", em: "Emenda parlamentar", pix: "Emenda Pix",
   prop: "Proposição", lei: "Lei ou norma", plei: "Lei", epix: "Emenda Pix", epriv: "Recebeu emendas", proj: "Projeto", emp: "Emenda parlamentar", rec: "Quem recebeu", ppix: "Emenda Pix", parc: "Parceria", vot: "Votação" };
 const lateral = $("#lateral");
 let lateralChave = null;
@@ -1412,7 +1412,12 @@ document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, input, select, textarea, summary, label, .lateral") || getSelection()?.toString()) return;
     const li = e.target.closest("li");
     b = li && [...li.querySelectorAll(".abre-lateral")].find((x) => x.closest("li") === li);
-    if (!b) return;
+    if (!b) {
+      // sem painel: o item inteiro segue o link do título (ficha da empresa, por exemplo)
+      const t = li && li.closest("#app") && li.querySelector(':scope > .item__topo > a.item__titulo[href^="#"]');
+      if (t) { e.preventDefault(); t.click(); }
+      return;
+    }
   }
   e.preventDefault();
   abreLateral(b);
@@ -1477,7 +1482,7 @@ const RENDER_DET = {
           <p class="pequeno">${esc(frase(p.descricao))}</p><p class="pequeno discreto">${[p.despesa, p.funcao && "área: " + p.funcao, p.empenho && "empenho " + p.empenho, p.nota && "nota de pagamento " + p.nota, p.retido ? "retido " + reaisCheio(p.retido) : ""].filter(Boolean).map(esc).join(" · ")}</p></li>`) })
         + (d.n_pagamentos > pagos.length ? `<p class="discreto pequeno">Mostrando os ${nf(pagos.length)} mais recentes.</p>` : "")
         : `<p class="discreto pequeno">Nenhum pagamento encontrado para este contrato no portal de despesas.</p>`)}
-      ${d.notas?.length ? desdobra("Notas na fila de pagamento (mesmos empenhos)", `<ul class="itens itens--dentro">${d.notas.map((n) => itemNota(n, false)).join("")}</ul>`) : ""}
+      ${d.notas?.length ? desdobra("Notas na fila de pagamento (mesmos empenhos)", `<ul class="itens itens--dentro">${d.notas.map((n) => itemNota(n, false, false)).join("")}</ul>`) : ""}
       ${desdobra("Documentos publicados", arquivos(d.arquivos))}`;
   },
 };
@@ -1715,7 +1720,18 @@ function comprasLicitacoes(C) {
   </section>`;
 }
 
-function itemNota(n, comEmpresa = true) {
+function detNota(n) {
+  const atrasada = n.estado === "atrasado", recusada = n.estado === "recusado";
+  return `${recusada ? explica("perdido", "Nota não aprovada.", "A prefeitura não aprovou este documento para pagamento na fila oficial. O portal não informa o motivo (pode ser nota com erro, serviço não atestado ou valor contestado).") : ""}
+    ${frasesDet([
+      `Nota de <b>${n.doc ? `<a href="#compras-${esc(n.doc)}">${esc(n.credor)}</a>` : esc(n.credor)}</b> no valor de <b>${reaisCheio(n.valor)}</b>${n.tipo ? `, por ${esc(n.tipo.toLowerCase())}` : ""}.`,
+      atrasada ? `<span class="texto-critico">Venceu em <b>${esc(n.vencimento)}</b> e, segundo a fila oficial, ainda não foi paga: <b>${dias(n.dias)}</b> de atraso.</span>` : recusada ? "" : `Vence em <b>${esc(n.vencimento)}</b>; ainda está dentro do prazo.`,
+      `Situação na fila de pagamento: <b>${esc(n.situacao)}</b>.`,
+      "Atraso na fila pode ser falta de dinheiro, pendência na documentação da empresa ou falta de atualização do painel. É um ponto para perguntar à prefeitura, não uma conclusão."])}
+    ${campos([["Fornecedor", esc(n.credor)], ["Valor", reaisCheio(n.valor)], ["Vencimento", esc(n.vencimento)], ["Dias de atraso", atrasada ? nf(n.dias) : null], ["Tipo", esc(n.tipo || "")], ["Órgão", esc(n.orgao || "")], ["Nota fiscal", esc(n.nota || "")], ["Empenho", esc((n.empenho || "").replace(/^Empenho:\s*/i, ""))], ["Despesa", esc(n.fonte || "")]])}
+    ${n.doc ? `<p class="links-det"><a href="#compras-${esc(n.doc)}">Ver tudo sobre esta empresa: contratos, pagamentos e outras notas</a></p>` : ""}`;
+}
+function itemNota(n, comEmpresa = true, comDet = true) {
   return `<li class="item nota">
     <div class="item__topo">
       ${comEmpresa ? (n.doc ? `<a class="item__titulo" href="#compras-${n.doc}">${esc(n.credor)}</a>` : `<span class="item__titulo">${esc(n.credor)}</span>`) : `<span class="item__titulo">${esc(n.nota || "Nota")}</span>`}
@@ -1724,6 +1740,7 @@ function itemNota(n, comEmpresa = true) {
     <p class="pequeno">${esc(n.tipo || "")}${n.tipo ? " · " : ""}vencimento ${esc(n.vencimento)} · situação na fila: ${esc(n.situacao)} · ${esc(n.orgao)}</p>
     ${n.estado === "recusado" ? `<p class="pequeno discreto">"Não aprovado" quer dizer que a prefeitura não aprovou este documento para pagamento na fila oficial. O portal não informa o motivo (pode ser nota com erro, serviço não atestado ou valor contestado).</p>` : ""}
     <p class="pequeno discreto">${esc(n.fonte || "")}${comEmpresa && n.nota ? " · " + esc(n.nota) : ""}${n.empenho ? " · " + esc(n.empenho) : ""}</p>
+    ${comDet ? detalheFixo(`nota-${n.doc || n.credor}-${n.nota || ""}-${n.empenho || ""}-${n.valor}-${n.vencimento}`, detNota(n), "Ver detalhes da nota") : ""}
   </li>`;
 }
 function comprasAtrasos(C) {
@@ -2620,6 +2637,8 @@ simples.parado = () => {
   const R = P.resumo;
   const vencidos = P.convenios.filter((c) => c.grupo === "sem_conclusao").sort((a, b) => (b.obra - a.obra) || b.liberado - a.liberado).slice(0, 6);
   const obras = P.obras_contratos.filter((o) => o.alerta).slice(0, 5);
+  const andamento = P.obras_contratos.filter((o) => o.status === "Em vigor").sort((a, b) => b.valor - a.valor);
+  const pagAnd = mais(andamento, "limObrasS", 6);
   return `<div class="pagina entrando simples">
     ${topoSimples("Dinheiro parado", "Verba que chegou ou foi prometida para Lagarto e ainda não virou entrega.")}
     <ul class="respostas">
@@ -2630,6 +2649,8 @@ simples.parado = () => {
     ${fonte("parado", ["cgu_convenios", "cgu_emendas"])}
     <section class="bloco"><h2>Os maiores casos de prazo vencido</h2><p>Obras primeiro. Pode ser só atraso de atualização do sistema, mas vale perguntar à prefeitura.</p>
       <ul class="linhas-simples">${vencidos.map((c) => `<li class="linha-simples"><span class="linha-simples__nome">${esc(frase(c.objeto).slice(0, 150))}${c.objeto.length > 150 ? "…" : ""}</span><span class="num">${reais(c.liberado)}</span><span class="discreto pequeno">chegaram · prazo acabou há ${nf(c.anos_vencido, 1).replace(",0", "")} ano${c.anos_vencido >= 2 ? "s" : ""}${c.autores.filter((x) => !/sem informa/i.test(x)).length ? ` · emenda de ${c.autores.filter((x) => !/sem informa/i.test(x)).map(esc).join(", ")}` : ""} </span><div class="linha-simples__det">${detalheFixo("sconv-" + c.numero, convSimples(c))}</div></li>`).join("")}</ul>${fonte("parado", ["cgu_convenios"])}</section>
+    ${andamento.length ? `<section class="bloco"><h2>Obras em andamento</h2><p>Obras e serviços de engenharia contratados pela prefeitura e ainda em vigor: ${nf(andamento.length)} contratos que somam ${reais(andamento.reduce((t, o) => t + (o.valor || 0), 0))}. Toque numa obra para ver pagamentos, aditivos e documentos.</p>
+      <ul class="linhas-simples">${pagAnd.itens.map((o) => `<li class="linha-simples"><span class="linha-simples__nome">${esc(frase(o.objeto).slice(0, 140))}${o.objeto.length > 140 ? "…" : ""}</span><span class="num">${reais(o.valor)}</span><span class="discreto pequeno">${esc(o.fornecedor)} · já pago ${reais(o.pago || 0)}${o.valor ? ` (${nf(Math.min(100, (100 * (o.pago || 0)) / o.valor), 0)}%)` : ""}${o.fim ? ` · vigência até ${dataBR(o.fim)}` : ""}${o.alerta ? ` · <b class="texto-critico">${esc(o.alerta)}</b>` : ""}</span><div class="linha-simples__det">${detalhe(o.det && "contrato:" + o.det)}</div></li>`).join("")}</ul>${pagAnd.botao}${fonte("parado", ["pncp", "mo_pagamentos"])}</section>` : ""}
     ${obras.length ? `<section class="bloco"><h2>Obras da prefeitura que pedem explicação</h2>
       <ul class="linhas-simples">${obras.map((o) => `<li class="linha-simples"><span class="linha-simples__nome">${esc(frase(o.objeto).slice(0, 140))}${o.objeto.length > 140 ? "…" : ""}</span><span class="num">${reais(o.valor)}</span><span class="discreto pequeno">${esc(o.alerta)} · ${esc(o.fornecedor)}</span><div class="linha-simples__det">${detalhe(o.det && "contrato:" + o.det)}</div></li>`).join("")}</ul>${fonte("parado", ["pncp", "mo_pagamentos"])}</section>` : ""}
     <div class="aviso"><p>Nada aqui é acusação. São situações registradas nos sistemas oficiais. Para cobrar, use o e-SIC da prefeitura ou procure a Câmara Municipal e o Ministério Público.</p></div>

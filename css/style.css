@@ -858,6 +858,7 @@ td.n { font-family: var(--f-dado); }
 
 /* item inteiro tocável */
 li:has(.abre-lateral) { cursor: pointer; transition: background-color .2s; }
+#app li.item:not(:has(.abre-lateral)):has(> .item__topo > a.item__titulo[href^="#"]) { cursor: pointer; }
 li:has(.abre-lateral):hover { background-color: color-mix(in srgb, var(--papel-2) 55%, transparent); }
 li:has(.abre-lateral):active { background-color: var(--papel-2); }
 .abre-lateral { justify-self: start; align-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-top: 2px; padding: 0;
