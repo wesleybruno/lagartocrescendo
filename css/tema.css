@@ -167,3 +167,5 @@ h1 { font-weight: 700; letter-spacing: -.025em; }
 .recolhido__sub { color: var(--tinta-3); font-size: .88rem; }
 .recolhido__corpo { padding: 0 20px 20px; }
 .recolhido__corpo > .bloco:first-child { margin-top: 12px; }
+.cr-cartao:not(:has(a.cr-cartao__link)):hover { transform: none; }
+.cr-cartao__link--parado:hover .cr-cartao__titulo { text-decoration: none; }

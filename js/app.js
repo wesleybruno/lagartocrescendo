@@ -267,8 +267,11 @@ function placarVereadores(n = 6) {
 }
 
 // Lagarto Devendo: aviso de cobrança. Um placar com a maior conta, depois o dossiê numerado.
-const linhaDevendo = (x, i) => `<li class="dv-item"><a class="dv-item__link" href="${esc(x.link)}"><span class="dv-item__n">Nº ${dois(i)}</span>
-  <span class="dv-item__valor num">${x.valor}</span><span class="dv-item__corpo"><b>${x.titulo}</b><span>${x.texto}</span></span></a>${x.fonteHtml || ""}</li>`;
+// cartão com link, ou sem link quando o destaque já é a própria página aberta (o toque não levaria a lugar nenhum)
+const abreCartao = (x, cls) => (x.link ? `<a class="${cls}" href="${esc(x.link)}">` : `<div class="${cls} ${cls}--parado">`);
+const fechaCartao = (x) => (x.link ? "</a>" : "</div>");
+const linhaDevendo = (x, i) => `<li class="dv-item">${abreCartao(x, "dv-item__link")}<span class="dv-item__n">Nº ${dois(i)}</span>
+  <span class="dv-item__valor num">${x.valor}</span><span class="dv-item__corpo"><b>${x.titulo}</b><span>${x.texto}</span></span>${fechaCartao(x)}${x.fonteHtml || ""}</li>`;
 function capaDevendo(d) {
   const P = PERFIS.devendo, [topo, ...resto] = d;
   let i = 1;
@@ -296,8 +299,8 @@ function capaDevendo(d) {
 }
 
 // Lagarto Crescendo: canteiro de obras ao sol. Três números grandes, depois cartões por tema.
-const cartaoCrescendo = (x) => `<li class="cr-cartao"><a class="cr-cartao__link" href="${esc(x.link)}">${iconePerfil(x.pagina)}
-  <span class="cr-cartao__valor num">${x.valor}</span><b class="cr-cartao__titulo">${x.titulo}</b></a><p>${x.texto}</p>${x.fonteHtml || ""}</li>`;
+const cartaoCrescendo = (x) => `<li class="cr-cartao">${abreCartao(x, "cr-cartao__link")}${iconePerfil(x.pagina)}
+  <span class="cr-cartao__valor num">${x.valor}</span><b class="cr-cartao__titulo">${x.titulo}</b>${fechaCartao(x)}<p>${x.texto}</p>${x.fonteHtml || ""}</li>`;
 function capaCrescendo(d) {
   const P = PERFIS.crescendo, pref = d.filter((x) => x.grupo === "prefeitura"), trio = pref.slice(0, 3);
   const resto = d.filter((x) => !trio.includes(x));
@@ -329,7 +332,13 @@ function vitrinePerfil() {
 }
 // faixa no alto das páginas: os destaques daquela página, no estilo de cada perfil
 function faixaPerfil(pagina) {
-  const d = destaquesPerfil().filter((x) => x.pagina === pagina).slice(0, 4);
+  // link para a própria página não faz nada: vira cartão sem link. Exceções: a ficha de um vereador (#vereadores-12)
+  // e, na versão completa, uma aba de compras (#compras/atrasos), que troca a aba e desce até ela
+  const util = (link) => {
+    const [r, sub] = link.replace(/^#\/?/, "").split(/[/-](.*)/s);
+    return r !== pagina || (sub && !(r === "compras" && VERSAO === "simples"));
+  };
+  const d = destaquesPerfil().filter((x) => x.pagina === pagina).slice(0, 4).map((x) => (util(x.link) ? x : { ...x, link: null }));
   const placar = pagina === "vereadores" && VERSAO === "completa" ? placarVereadores(5) : "";
   if (!d.length && !placar) return "";
   const P = PERFIS[PERFIL];
@@ -2577,9 +2586,11 @@ function marcaAba(rota) {
 }
 function render(mesmaRota = false) {
   const [rota, id] = rotaDoHash();
-  if (rota === "compras" && abasCompras.some(([k]) => k === id)) estado.abaCompras = id;
+  let mudouAba = false;
+  if (rota === "compras" && abasCompras.some(([k]) => k === id)) { mudouAba = estado.abaCompras !== id && rotaAtual === "compras"; estado.abaCompras = id; }
   const pagina = paginas[rota] ? rota : "";
   const mudouPagina = pagina !== rotaAtual;
+  if (mudouAba) mesmaRota = true;
   if (mudouPagina || mesmaRota) {
     const y = scrollY;
     const troca = () => {
@@ -2611,6 +2622,7 @@ function render(mesmaRota = false) {
     document.title = ((pagina && PERFIL && PERFIS[PERFIL].rotulos[pagina]) || { "": nomeSite, dinheiro: "Dinheiro da cidade", emendas: "Emendas", vereadores: "Vereadores", parlamentares: "Deputados e senadores", leis: "Leis", eleicoes: "Eleições", sobre: "Sobre os dados", compras: "Compras e pagamentos", parado: "Dinheiro parado" }[pagina]) + (pagina ? " · " + nomeSite : PERFIL ? ": " + PERFIS[PERFIL].linha.split(".")[0].toLowerCase() : ": o dinheiro público e quem decide sobre ele");
   }
   marcaAba(pagina);
+  if (mudouAba) $(".subabas")?.scrollIntoView({ block: "start" });
   if (id && pagina === "vereadores") { const v = D.camara.vereadores.find((x) => String(x.id) === id); if (v) abreFicha(fichaVereador(v, pronto("vereador:" + v.id))); }
   else if (id && pagina === "parlamentares") { const p = D.parlamentares.find((x) => x.id === id); if (p) abreFicha(fichaParlamentar(p, pronto("parlamentar:" + p.id))); }
   else if (id && pagina === "compras" && pronto("compras")?.empresas) {
